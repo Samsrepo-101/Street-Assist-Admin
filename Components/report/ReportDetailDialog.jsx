@@ -4,9 +4,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { MapPin, Calendar, User, Phone, Map, ImageIcon, ChevronLeft, ChevronRight, Tag, Info } from 'lucide-react';
+import { MapPin, Calendar, User, Phone, Map, ImageIcon, ChevronLeft, ChevronRight, Tag, Download, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { updateReportStatus, updateReportMeta, enrichReportWithUser, getStatusConfig, REPORT_STATUSES } from '../../api/reports.js';
+import { exportReportPDF } from '../../utils/exportReportPDF.js';
 import { toast } from 'sonner';
 import MapViewModal from '../shared/MapViewModal';
 
@@ -69,6 +70,7 @@ export default function ReportDetailDialog({ report, open, onClose }) {
   const [status, setStatus] = useState('Pending');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [enrichedReport, setEnrichedReport] = useState(null);
 
@@ -106,6 +108,20 @@ export default function ReportDetailDialog({ report, open, onClose }) {
       toast.error(err.message || 'Failed to save changes');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleExportPDF = async (e) => {
+    e.stopPropagation();
+    setExporting(true);
+    try {
+      await exportReportPDF(r);
+      toast.success('Report PDF exported successfully');
+    } catch (err) {
+      console.error('[ReportDetailDialog] export error:', err);
+      toast.error('Failed to generate PDF');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -277,6 +293,26 @@ export default function ReportDetailDialog({ report, open, onClose }) {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleExportPDF}
+                disabled={exporting}
+                className="mr-auto text-xs font-medium"
+              >
+                {exporting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Export PDF
+                  </>
+                )}
+              </Button>
               <Button variant="outline" onClick={onClose}>Cancel</Button>
               <Button onClick={handleSave} disabled={saving}>
                 {saving ? 'Saving...' : 'Save Changes'}

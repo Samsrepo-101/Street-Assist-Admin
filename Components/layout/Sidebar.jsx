@@ -1,42 +1,45 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FileText, Megaphone, Trash2, Bell, LogOut, ShieldCheck, X, User, UserPlus } from 'lucide-react';
+import { LayoutDashboard, FileText, Megaphone, Trash2, Bell, LogOut, X, User } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
+import { subscribeToAdminNotifications } from '../../api/notifications.js';
 
 const navItems = [
   { path: '/',              label: 'Dashboard',    icon: LayoutDashboard },
   { path: '/reports',       label: 'All Reports',  icon: FileText },
   { path: '/announcements', label: 'Announcements',icon: Megaphone },
   { path: '/trash',         label: 'Trash',        icon: Trash2 },
-  { path: '/notifications', label: 'Notifications',icon: Bell },
+  { path: '/notifications', label: 'Notifications',icon: Bell, badge: true },
 ];
 
-const accountItems = [
-  { path: '/profile',  label: 'My Profile',      icon: User },
-  { path: '/register', label: 'Register Account', icon: UserPlus },
-];
-
-// Deep forest green sidebar palette
 const S = {
-  bg:          'hsl(150 55% 8%)',
-  border:      'hsl(150 40% 14%)',
-  labelColor:  'hsl(145 25% 38%)',
-  inactiveNav: 'hsl(140 30% 52%)',
-  activeBg:    'linear-gradient(90deg, hsl(145 65% 52% / 0.18), hsl(145 65% 52% / 0.06))',
-  activeColor: 'hsl(145 65% 62%)',
-  activeBorder:'hsl(145 65% 52%)',
-  logoutColor: 'hsl(145 25% 38%)',
+  bg:           'hsl(150 55% 8%)',
+  border:       'hsl(150 40% 14%)',
+  labelColor:   'hsl(145 25% 38%)',
+  inactiveNav:  'hsl(140 30% 52%)',
+  activeBg:     'linear-gradient(90deg, hsl(145 65% 52% / 0.18), hsl(145 65% 52% / 0.06))',
+  activeColor:  'hsl(145 65% 62%)',
+  activeBorder: 'hsl(145 65% 52%)',
+  logoutColor:  'hsl(145 25% 38%)',
   subtitleColor:'hsl(145 50% 60%)',
 };
 
 export default function Sidebar({ open, onClose }) {
   const location = useLocation();
   const { logout } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const unsub = subscribeToAdminNotifications(notifs => {
+      setUnreadCount(notifs.filter(n => !n.isRead).length);
+    });
+    return unsub;
+  }, []);
 
   return (
     <>
       {open && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden" onClick={onClose} />
+        <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={onClose} />
       )}
       <aside
         className={`
@@ -47,84 +50,71 @@ export default function Sidebar({ open, onClose }) {
         `}
         style={{ background: S.bg }}
       >
-        {/* Logo / Brand */}
-        <div className="flex items-center gap-3 px-5 py-5 border-b" style={{ borderColor: S.border }}>
-          <div
-            className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: 'linear-gradient(135deg, hsl(145 65% 32%), hsl(152 70% 22%))' }}
-          >
-            <ShieldCheck className="h-5 w-5 text-white" />
-          </div>
+        {/* Brand */}
+        <div className="flex items-center gap-3 px-5 py-4 border-b" style={{ borderColor: S.border }}>
+          <img src="/streetassist.png" alt="StreetAssist" className="h-9 w-9 rounded-lg shrink-0 object-cover" />
           <div className="min-w-0">
-            <h1 className="text-sm font-bold tracking-tight text-white leading-tight">StreetAssist</h1>
+            <h1 className="text-sm font-bold text-white leading-tight">StreetAssist</h1>
             <p className="text-[10px] font-medium truncate" style={{ color: S.subtitleColor }}>
               Camarines Norte · Admin
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="ml-auto lg:hidden text-white/40 hover:text-white transition-colors shrink-0"
-          >
+          <button onClick={onClose} className="ml-auto lg:hidden text-white/40 hover:text-white shrink-0">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Section label */}
-        <div className="px-5 pt-5 pb-2">
-          <p
-            className="text-[10px] uppercase tracking-widest font-semibold"
-            style={{ color: S.labelColor }}
-          >
+        {/* Main nav */}
+        <div className="px-5 pt-4 pb-1.5">
+          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: S.labelColor }}>
             Main Menu
           </p>
         </div>
-
-        {/* Nav items */}
-        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto pb-4">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
+        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto pb-2">
+          {navItems.map(({ path, label, icon: Icon, badge }) => {
+            const isActive = location.pathname === path;
+            const showBadge = badge && unreadCount > 0;
             return (
               <Link
-                key={item.path}
-                to={item.path}
+                key={path}
+                to={path}
                 onClick={onClose}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
                 style={
                   isActive
-                    ? {
-                        background: S.activeBg,
-                        color: S.activeColor,
-                        borderLeft: `2px solid ${S.activeBorder}`,
-                      }
-                    : {
-                        color: S.inactiveNav,
-                        borderLeft: '2px solid transparent',
-                      }
+                    ? { background: S.activeBg, color: S.activeColor, borderLeft: `2px solid ${S.activeBorder}` }
+                    : { color: S.inactiveNav, borderLeft: '2px solid transparent' }
                 }
                 onMouseEnter={e => { if (!isActive) e.currentTarget.style.color = '#fff'; }}
                 onMouseLeave={e => { if (!isActive) e.currentTarget.style.color = S.inactiveNav; }}
               >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {item.label}
+                <div className="relative shrink-0">
+                  <Icon className="h-4 w-4" />
+                  {showBadge && (
+                    <span className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-red-500 text-white text-[8px] font-bold flex items-center justify-center leading-none">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </div>
+                {label}
               </Link>
             );
           })}
         </nav>
 
-        {/* Divider + Logout */}
-        <div className="px-3 pb-5 pt-2 border-t" style={{ borderColor: S.border }}>
-          {/* Account section */}
+        {/* Account section */}
+        <div className="px-3 pb-4 pt-2 border-t" style={{ borderColor: S.border }}>
           <p className="text-[10px] uppercase tracking-widest font-semibold px-3 pt-2 pb-1.5" style={{ color: S.labelColor }}>
             Account
           </p>
-          {accountItems.map(({ path, label, icon: Icon }) => {
+          {[{ path: '/profile', label: 'My Profile', icon: User }].map(({ path, label, icon: Icon }) => {
             const isActive = location.pathname === path;
             return (
               <Link
                 key={path}
                 to={path}
                 onClick={onClose}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 mb-0.5"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors mb-0.5"
                 style={
                   isActive
                     ? { background: S.activeBg, color: S.activeColor, borderLeft: `2px solid ${S.activeBorder}` }
@@ -138,10 +128,9 @@ export default function Sidebar({ open, onClose }) {
               </Link>
             );
           })}
-          {/* Sign out */}
           <button
             onClick={logout}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium w-full transition-all duration-150 hover:text-red-400 hover:bg-red-500/10 mt-0.5"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium w-full transition-colors hover:text-red-400 hover:bg-red-500/10 mt-0.5"
             style={{ color: S.logoutColor }}
           >
             <LogOut className="h-4 w-4 shrink-0" />

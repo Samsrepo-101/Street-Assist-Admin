@@ -12,15 +12,14 @@ import Trash from '@/pages/Trash';
 import Notifications from '@/pages/Notification';
 import Login from '@/pages/Login';
 import Profile from '@/pages/Profile';
-import Register from '@/pages/Register';
 
 function ProtectedRoute() {
   const { isLoadingAuth, currentUser, isAdmin } = useAuth();
 
   if (isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin" />
+      <div className="fixed inset-0 flex items-center justify-center bg-background">
+        <div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" />
       </div>
     );
   }
@@ -41,19 +40,18 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<AdminLayout />}>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/reports" element={<Reports />} />
+                <Route path="/"              element={<Dashboard />} />
+                <Route path="/reports"       element={<Reports />} />
                 <Route path="/announcements" element={<Announcements />} />
-                <Route path="/trash" element={<Trash />} />
+                <Route path="/trash"         element={<Trash />} />
                 <Route path="/notifications" element={<Notifications />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/register" element={<Register />} />
+                <Route path="/profile"       element={<Profile />} />
               </Route>
             </Route>
             <Route path="*" element={<PageNotFound />} />
           </Routes>
         </Router>
-        <Toaster />
+        <Toaster position="top-right" richColors closeButton />
       </QueryClientProvider>
     </AuthProvider>
   );
